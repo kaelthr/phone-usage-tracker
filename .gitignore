@@ -15,6 +15,9 @@
 预览/*
 !预览/D1-靛蓝语义色.png
 
+# 大体积字体文件（从源码构建前按 源码/assets/fonts/README.md 放入）
+源码/assets/fonts/*.ttf
+
 # Python 缓存
 __pycache__/
 *.pyc
