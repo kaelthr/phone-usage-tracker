@@ -83,7 +83,7 @@ public final class MainActivity extends Activity {
     private final SimpleDateFormat clockFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
     private Typeface sans;
     private Typeface sansBold;
-    private static final String APP_VERSION = "1.1.1";
+    private static final String APP_VERSION = "1.1.3";
 
     private int currentTab = 0;
     private String detailPackage = null;
@@ -178,6 +178,13 @@ public final class MainActivity extends Activity {
                 }
             });
             splashView = splash;
+            splash.setOnOpening(new Runnable() {
+                @Override
+                public void run() {
+                    animateNextPage = true;
+                    render();
+                }
+            });
             addContentView(splash, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             splash.post(new Runnable() {
@@ -186,6 +193,12 @@ public final class MainActivity extends Activity {
                     if (splashView == splash) splash.start();
                 }
             });
+            splash.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (splashView == splash) splash.markReady();
+                }
+            }, 6000L);
         }
     }
 
@@ -203,6 +216,11 @@ public final class MainActivity extends Activity {
         ViewGroup parent = (ViewGroup) splash.getParent();
         if (parent != null) parent.removeView(splash);
         setSystemBars(false);
+    }
+
+    private void notifySplashReady() {
+        SplashView splash = splashView;
+        if (splash != null) splash.markReady();
     }
 
     @Override
@@ -267,6 +285,7 @@ public final class MainActivity extends Activity {
         if (!UsageSync.hasUsageAccess(this)) {
             syncing = false;
             render();
+            notifySplashReady();
             return;
         }
         final int seq = ++syncSeq;
@@ -288,6 +307,7 @@ public final class MainActivity extends Activity {
                         }
                         syncing = false;
                         render();
+                        notifySplashReady();
                     }
                 });
             }
