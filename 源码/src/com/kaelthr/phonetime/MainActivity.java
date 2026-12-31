@@ -83,7 +83,7 @@ public final class MainActivity extends Activity {
     private final SimpleDateFormat clockFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
     private Typeface sans;
     private Typeface sansBold;
-    private static final String APP_VERSION = "1.1.0";
+    private static final String APP_VERSION = "1.1.1";
 
     private int currentTab = 0;
     private String detailPackage = null;
@@ -93,6 +93,7 @@ public final class MainActivity extends Activity {
     private boolean showCategoryPage = false;
     private boolean showTrendsPage = false;
     private boolean showCategoryManagePage = false;
+    private SplashView splashView;
     private int appDetailRange = 0; // 0 = last 7 days, 1 = last 30 days
     private static final int REQ_EXPORT_CSV = 4101;
     private String timelineFilter = "全部";
@@ -115,10 +116,8 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(0xFFFEFDFF);
-        getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | 0x00000010); // light status + light nav
+        final boolean playSplash = savedInstanceState == null && ValueAnimator.areAnimatorsEnabled();
+        setSystemBars(playSplash);
         try {
             sans = Typeface.createFromAsset(getAssets(), "fonts/NotoSansSC-Regular.ttf");
             sansBold = Typeface.createFromAsset(getAssets(), "fonts/NotoSansSC-Bold.ttf");
@@ -171,6 +170,39 @@ public final class MainActivity extends Activity {
 
         UsageSync.schedule(this);
         render();
+        if (playSplash) {
+            final SplashView splash = new SplashView(this, new Runnable() {
+                @Override
+                public void run() {
+                    finishSplash();
+                }
+            });
+            splashView = splash;
+            addContentView(splash, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            splash.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (splashView == splash) splash.start();
+                }
+            });
+        }
+    }
+
+    private void setSystemBars(boolean darkSplash) {
+        getWindow().setStatusBarColor(darkSplash ? TICKET : BG);
+        getWindow().setNavigationBarColor(darkSplash ? TICKET : 0xFFFEFDFF);
+        int flags = darkSplash ? 0 : (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        getWindow().getDecorView().setSystemUiVisibility(flags);
+    }
+
+    private void finishSplash() {
+        SplashView splash = splashView;
+        if (splash == null) return;
+        splashView = null;
+        ViewGroup parent = (ViewGroup) splash.getParent();
+        if (parent != null) parent.removeView(splash);
+        setSystemBars(false);
     }
 
     @Override
@@ -181,6 +213,10 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (splashView != null) {
+            splashView.cancel();
+            splashView = null;
+        }
         if (db != null) {
             db.close();
             db = null;
